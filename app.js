@@ -576,7 +576,7 @@ async function importFile(file) {
   const list = Array.isArray(data) ? data : data.recipes;
   if (!Array.isArray(list)) { out.textContent = 'Keine Rezepte in der Datei gefunden.'; return; }
   const existing = new Set(state.recipes.map((r) => norm(r.title)));
-  let ok = 0, skip = 0, fail = 0;
+  let ok = 0, skip = 0, fail = 0, firstErr = '';
   for (const [k, r] of list.entries()) {
     out.textContent = `Importiere ${k + 1} / ${list.length} …`;
     if (!r.title || existing.has(norm(r.title))) { skip++; continue; }
@@ -586,10 +586,10 @@ async function importFile(file) {
       if (r.image_data) rec.image_path = await state.db.uploadImage(await dataUrlToBlob(r.image_data));
       const saved = await state.db.save(rec);
       state.recipes.push(saved); existing.add(norm(saved.title)); ok++;
-    } catch (e) { console.warn(e); fail++; }
+    } catch (e) { console.warn(e); fail++; if (!firstErr) firstErr = (e?.message || String(e)) + (e?.code ? ` [${e.code}]` : '') + (e?.statusCode ? ` (HTTP ${e.statusCode})` : ''); }
   }
   saveCache(); await refreshImageUrls();
-  out.textContent = `Fertig: ${ok} importiert${skip ? `, ${skip} übersprungen` : ''}${fail ? `, ${fail} fehlgeschlagen` : ''}.`;
+  out.textContent = `Fertig: ${ok} importiert${skip ? `, ${skip} übersprungen` : ''}${fail ? `, ${fail} fehlgeschlagen` : ''}.${firstErr ? `\nFehler: ${firstErr}` : ''}`;
 }
 
 async function exportAll() {

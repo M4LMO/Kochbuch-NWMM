@@ -1,5 +1,5 @@
 // Service Worker: App offline verfügbar machen (Netz zuerst, sonst Cache)
-const C = 'kochbuch-v1';
+const C = 'kochbuch-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'db.js', 'util.js', 'config.js', 'manifest.webmanifest', 'icons/icon.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k))))); self.clients.claim(); });

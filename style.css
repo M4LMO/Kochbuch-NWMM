@@ -184,3 +184,4 @@ legend { font-family: var(--serif); font-style: italic; font-weight: 600; font-s
 .toast { position: fixed; left: 50%; bottom: calc(90px + var(--safe-b)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 15px; z-index: 50; max-width: calc(100% - 32px); box-shadow: 0 6px 20px rgba(0,0,0,.2); animation: tin .2s; }
 @keyframes tin { from { opacity: 0; transform: translate(-50%, 8px); } }
 body[data-view="r"] .toast { bottom: calc(24px + var(--safe-b)); }
+#impState { white-space: pre-wrap; word-break: break-word; }

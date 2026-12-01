@@ -34,6 +34,10 @@ create trigger recipes_touch before update on public.recipes
 --    es gibt also nur die zwei Konten, die du selbst anlegst)
 alter table public.recipes enable row level security;
 
+-- Neue Supabase-Projekte geben Tabellen nicht mehr automatisch frei
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.recipes to authenticated;
+
 drop policy if exists "eingeloggt: alles" on public.recipes;
 create policy "eingeloggt: alles" on public.recipes
   for all to authenticated using (true) with check (true);

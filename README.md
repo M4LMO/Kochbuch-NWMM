@@ -21,7 +21,7 @@ Unser eigenes Rezeptbuch: Rezepte von Hand erfassen, schnell suchen (Titel, Zuta
 
 ### 4. GitHub Pages
 Repo → **Settings → Pages** → *Source: Deploy from a branch* → Branch `main`, Ordner `/ (root)` → **Save**.
-Nach 1–2 Minuten läuft die App unter `https://m4lmo.github.io/kochbuch-nwmm/`.
+Nach 1–2 Minuten läuft die App unter `https://m4lmo.github.io/Kochbuch-NWMM/`.
 
 ### 5. Rezepte importieren
 In der App anmelden → ⚙️ **Einstellungen → Rezepte importieren** → die Datei `rezepte-import.json` wählen (16 Rezepte inkl. Bilder).

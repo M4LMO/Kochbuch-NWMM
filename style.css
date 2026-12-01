@@ -185,3 +185,4 @@ legend { font-family: var(--serif); font-style: italic; font-weight: 600; font-s
 @keyframes tin { from { opacity: 0; transform: translate(-50%, 8px); } }
 body[data-view="r"] .toast { bottom: calc(24px + var(--safe-b)); }
 #impState { white-space: pre-wrap; word-break: break-word; }
+.paste { width: 100%; min-height: 110px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 13px/1.4 ui-monospace, Menlo, monospace; resize: vertical; margin-bottom: 4px; }

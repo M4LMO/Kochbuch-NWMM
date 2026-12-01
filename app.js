@@ -543,9 +543,13 @@ function viewSettings() {
       ${DEMO ? '' : '<button class="btn" id="logout">Abmelden</button>'}
     </section>
     <section class="card">
-      <h2>Rezepte importieren</h2>
-      <p class="muted">JSON-Datei aus einem Export (inkl. Bilder). Rezepte mit gleichem Titel werden übersprungen.</p>
-      <label class="btn">Datei wählen …<input type="file" accept=".json,application/json" id="imp" hidden></label>
+      <h2>Rezepte importieren / aktualisieren</h2>
+      <p class="muted">Code hier einfügen und auf <b>Importieren</b> tippen. Neue Rezepte werden hinzugefügt, gleichnamige übersprungen. Update-Code (<code>"merge": true</code>) ändert bestehende Rezepte.</p>
+      <textarea id="impText" class="paste" rows="5" placeholder='{ "recipes": [ … ] }' spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+      <div class="row-btns">
+        <button class="btn primary" id="impGo">Importieren</button>
+        <label class="btn ghost">oder Datei wählen …<input type="file" accept=".json,application/json" id="imp" hidden></label>
+      </div>
       <p id="impState" class="small"></p>
     </section>
     <section class="card">
@@ -564,19 +568,46 @@ function viewSettings() {
     await state.db.signOut(); state.user = null; state.recipes = []; localStorage.removeItem(CACHE); localStorage.removeItem(URLS); go('#/'); route();
   });
   document.getElementById('reload').onclick = async () => { await sync(); await refreshImageUrls(true); toast('Aktualisiert'); viewSettings(); };
-  document.getElementById('imp').onchange = (e) => importFile(e.target.files[0]);
+  document.getElementById('imp').onchange = async (e) => { const f = e.target.files[0]; if (f) importText(await f.text()); };
+  document.getElementById('impGo').onclick = async () => {
+    const t = document.getElementById('impText'); if (!t.value.trim()) { toast('Zuerst Code einfügen'); t.focus(); return; }
+    const btn = document.getElementById('impGo'); btn.disabled = true;
+    await importText(t.value); btn.disabled = false;
+  };
   document.getElementById('exp').onclick = exportAll;
 }
 
-async function importFile(file) {
-  if (!file) return;
+async function importText(text) {
   const out = document.getElementById('impState');
   let data;
-  try { data = JSON.parse(await file.text()); } catch { out.textContent = 'Datei ist kein gültiges JSON.'; return; }
+  // Code-Block-Zeichen und typografische Anführungszeichen (iPhone) tolerieren
+  const clean = text.trim().replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '');
+  try { data = JSON.parse(clean); } catch { try { data = JSON.parse(clean.replace(/[“”„]/g, '"')); } catch (e) { out.textContent = 'Der Code ist unvollständig oder fehlerhaft – bitte nochmals ganz kopieren.\n(' + e.message + ')'; return; } }
   const list = Array.isArray(data) ? data : data.recipes;
   if (!Array.isArray(list)) { out.textContent = 'Keine Rezepte in der Datei gefunden.'; return; }
   const existing = new Set(state.recipes.map((r) => norm(r.title)));
   let ok = 0, skip = 0, fail = 0, firstErr = '';
+  const errMsg = (e) => (e?.message || String(e)) + (e?.code ? ` [${e.code}]` : '') + (e?.statusCode ? ` (HTTP ${e.statusCode})` : '');
+
+  // Update-Datei ("merge": true): nur die enthaltenen Felder bei gleichnamigen Rezepten ersetzen
+  if (data.merge === true) {
+    const FIELDS = ['servings', 'prep_min', 'total_min', 'tags', 'ingredients', 'steps', 'notes'];
+    for (const [k, r] of list.entries()) {
+      out.textContent = `Aktualisiere ${k + 1} / ${list.length} …`;
+      const cur = state.recipes.find((x) => norm(x.title) === norm(r.title));
+      if (!cur) { skip++; continue; }
+      try {
+        const patch = { ...cur };
+        for (const f of FIELDS) if (f in r) patch[f] = r[f];
+        const saved = await state.db.save(patch);
+        Object.assign(cur, saved); ok++;
+      } catch (e) { console.warn(e); fail++; if (!firstErr) firstErr = errMsg(e); }
+    }
+    saveCache();
+    out.textContent = `Fertig: ${ok} aktualisiert${skip ? `, ${skip} nicht gefunden` : ''}${fail ? `, ${fail} fehlgeschlagen` : ''}.${firstErr ? `\nFehler: ${firstErr}` : ''}`;
+    return;
+  }
+
   for (const [k, r] of list.entries()) {
     out.textContent = `Importiere ${k + 1} / ${list.length} …`;
     if (!r.title || existing.has(norm(r.title))) { skip++; continue; }
